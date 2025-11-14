@@ -39,13 +39,18 @@ class LinkedInParser:
     async def _extract_from_dom(page: Page) -> list[Dict[str, Any]]:
         leads = []
         try:
-            lead_cards = await page.locator('div[data-test-id="search-result"]').all()
+            lead_cards = await page.locator('div[data-x-search-result="LEAD"]').all()
+            
+            if not lead_cards:
+                lead_cards = await page.locator('div[data-test-id="search-result"]').all()
             
             for card in lead_cards:
                 try:
                     lead = {}
                     
-                    name_elem = await card.locator('[data-test-id="name"]').first
+                    name_elem = await card.locator('span[data-anonymize="person-name"]').first
+                    if not name_elem:
+                        name_elem = await card.locator('[data-test-id="name"]').first
                     if name_elem:
                         full_name = await name_elem.text_content()
                         if full_name:
@@ -53,22 +58,51 @@ class LinkedInParser:
                             lead["firstName"] = parts[0] if len(parts) > 0 else None
                             lead["lastName"] = " ".join(parts[1:]) if len(parts) > 1 else None
                     
-                    headline_elem = await card.locator('[data-test-id="headline"]').first
+                    headline_elem = await card.locator('span[data-anonymize="title"]').first
+                    if not headline_elem:
+                        headline_elem = await card.locator('[data-test-id="headline"]').first
                     if headline_elem:
                         lead["headline"] = await headline_elem.text_content()
                     
-                    location_elem = await card.locator('[data-test-id="location"]').first
+                    location_elem = await card.locator('span[data-anonymize="location"]').first
+                    if not location_elem:
+                        location_elem = await card.locator('[data-test-id="location"]').first
                     if location_elem:
                         lead["location"] = await location_elem.text_content()
                     
-                    profile_link = await card.locator('a[href*="/in/"]').first
+                    company_elem = await card.locator('a[data-anonymize="company-name"]').first
+                    if company_elem:
+                        lead["companyName"] = await company_elem.text_content()
+                    
+                    profile_link = await card.locator('a[data-lead-search-result*="profile-link"]').first
+                    if not profile_link:
+                        profile_link = await card.locator('a[href*="/sales/lead/"]').first
+                    if not profile_link:
+                        profile_link = await card.locator('a[href*="/in/"]').first
+                    
                     if profile_link:
                         href = await profile_link.get_attribute("href")
                         if href:
-                            lead["publicUrl"] = href
-                            public_id = re.search(r'/in/([^/?]+)', href)
-                            if public_id:
-                                lead["publicId"] = public_id.group(1)
+                            lead["salesNavigatorUrl"] = href if href.startswith('http') else f"https://www.linkedin.com{href}"
+                            sales_lead_id = re.search(r'/sales/lead/([^,]+)', href)
+                            if sales_lead_id:
+                                lead["profileId"] = sales_lead_id.group(1)
+                            else:
+                                public_id = re.search(r'/in/([^/?]+)', href)
+                                if public_id:
+                                    lead["publicId"] = public_id.group(1)
+                                    lead["publicUrl"] = f"https://www.linkedin.com/in/{public_id.group(1)}"
+                    
+                    degree_elem = await card.locator('span.artdeco-entity-lockup__degree').first
+                    if degree_elem:
+                        degree_text = await degree_elem.text_content()
+                        if degree_text:
+                            if '1st' in degree_text or '1' in degree_text:
+                                lead["connectionType"] = 1
+                            elif '2nd' in degree_text or '2' in degree_text:
+                                lead["connectionType"] = 2
+                            else:
+                                lead["connectionType"] = 3
                     
                     if any(lead.values()):
                         leads.append(lead)
