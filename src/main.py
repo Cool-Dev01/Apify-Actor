@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any, Optional
 from apify import Actor
@@ -60,7 +61,18 @@ async def main() -> None:
 
                 try:
                     Actor.log.info(f"Starting scrape from: {search_url}")
-                    await page.goto(search_url, wait_until="networkidle", timeout=30000)
+                    
+                    for attempt in range(3):
+                        try:
+                            await page.goto(search_url, wait_until="load", timeout=60000)
+                            await page.wait_for_load_state("domcontentloaded", timeout=30000)
+                            break
+                        except Exception as e:
+                            if attempt < 2:
+                                Actor.log.warning(f"Navigation attempt {attempt + 1} failed, retrying in 5s: {str(e)}")
+                                await asyncio.sleep(5)
+                            else:
+                                raise
 
                     current_page = 1
 
