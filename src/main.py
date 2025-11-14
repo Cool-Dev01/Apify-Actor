@@ -13,6 +13,32 @@ from .delays import DelayManager
 from .errors import ErrorHandler, AuthenticationError, ParsingError, NavigationError
 
 
+async def scroll_to_load_all_results(page: Page, target_count: int = 25, max_scrolls: int = 20) -> None:
+    Actor.log.info(f"Scrolling to load all {target_count} items on the page...")
+    
+    for scroll_attempt in range(max_scrolls):
+        await page.evaluate("window.scrollBy(0, window.innerHeight)")
+        await asyncio.sleep(0.5)
+        
+        current_count = await page.evaluate(
+            "document.querySelectorAll('[data-x-search-result]').length"
+        )
+        Actor.log.info(f"Scroll {scroll_attempt + 1}: {current_count} items loaded")
+        
+        if current_count >= target_count:
+            Actor.log.info(f"Reached target count of {target_count} items")
+            break
+        
+        is_at_bottom = await page.evaluate(
+            "(window.innerHeight + window.scrollY) >= document.body.offsetHeight"
+        )
+        if is_at_bottom:
+            Actor.log.info(f"Reached bottom of page with {current_count} items")
+            break
+    
+    await asyncio.sleep(1)
+
+
 async def main() -> None:
     start_time = time.time()
     total_leads = 0
@@ -97,6 +123,8 @@ async def main() -> None:
                         except Exception as e:
                             Actor.log.warning(f"Could not save screenshot: {str(e)}")
 
+                        await scroll_to_load_all_results(page, target_count=25)
+
                         break
                     except Exception as e:
                         error_str = str(e)
@@ -156,6 +184,8 @@ async def main() -> None:
 
                         Actor.log.info("Waiting for next page JavaScript rendering (15 seconds)...")
                         await asyncio.sleep(15)
+
+                        await scroll_to_load_all_results(page, target_count=25)
 
                         current_page += 1
 
