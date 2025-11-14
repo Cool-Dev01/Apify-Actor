@@ -1,71 +1,129 @@
-"""Module defines the main entry point for the Apify Actor.
-
-Feel free to modify this file to suit your specific needs.
-
-To build Apify Actors, utilize the Apify SDK toolkit, read more at the official documentation:
-https://docs.apify.com/sdk/python
-"""
-
 from __future__ import annotations
 
+import time
+from typing import Any, Optional
 from apify import Actor
-from crawlee.crawlers import PlaywrightCrawler, PlaywrightCrawlingContext
+from playwright.async_api import async_playwright, Page
+from .auth import LinkedInAuthenticator
+from .parser import LinkedInParser
+from .proxy import ProxyManager
+from .pagination import PaginationHandler
+from .delays import DelayManager
+from .errors import ErrorHandler, AuthenticationError, ParsingError, NavigationError
 
 
 async def main() -> None:
-    """Define a main entry point for the Apify Actor.
+    start_time = time.time()
+    total_leads = 0
+    failed_pages = 0
+    page_count = 0
 
-    This coroutine is executed using `asyncio.run()`, so it must remain an asynchronous function for proper execution.
-    Asynchronous execution is required for communication with Apify platform, and it also enhances performance in
-    the field of web scraping significantly.
-    """
-    # Enter the context of the Actor.
     async with Actor:
-        # Retrieve the Actor input, and use default values if not provided.
         actor_input = await Actor.get_input() or {}
-        start_urls = [
-            url.get('url')
-            for url in actor_input.get(
-                'start_urls',
-                [{'url': 'https://apify.com'}],
-            )
-        ]
 
-        # Exit if no start URLs are provided.
-        if not start_urls:
-            Actor.log.info('No start URLs specified in Actor input, exiting...')
+        cookies = actor_input.get("cookies", [])
+        user_agent = actor_input.get(
+            "userAgent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        )
+        search_url = actor_input.get("searchUrl")
+        max_pages = actor_input.get("maxPages", 0)
+        min_delay = actor_input.get("minDelay", 5)
+        max_delay = actor_input.get("maxDelay", 30)
+        proxy_config = actor_input.get("proxy", {})
+
+        is_valid, error_msg = ErrorHandler.validate_input(cookies, search_url)
+        if not is_valid:
+            Actor.log.error(f"Invalid input: {error_msg}")
             await Actor.exit()
 
-        # Create a crawler.
-        crawler = PlaywrightCrawler(
-            # Limit the crawl to max requests. Remove or increase it for crawling all links.
-            max_requests_per_crawl=10,
-            headless=True,
-            browser_launch_options={
-                'args': ['--disable-gpu', '--no-sandbox'],
-            },
-        )
+        proxy_url = await ProxyManager.get_proxy_url(proxy_config)
+        if proxy_config.get("useApifyProxy") and not proxy_url:
+            Actor.log.warning("Apify proxy requested but failed to initialize, continuing without proxy")
 
-        # Define a request handler, which will be called for every request.
-        @crawler.router.default_handler
-        async def request_handler(context: PlaywrightCrawlingContext) -> None:
-            url = context.request.url
-            Actor.log.info(f'Scraping {url}...')
+        browser_launch_options = ProxyManager.get_browser_launch_options(proxy_url)
 
-            # Extract the desired data.
-            data = {
-                'url': context.request.url,
-                'title': await context.page.title(),
-                'h1s': [await h1.text_content() for h1 in await context.page.locator('h1').all()],
-                'h2s': [await h2.text_content() for h2 in await context.page.locator('h2').all()],
-                'h3s': [await h3.text_content() for h3 in await context.page.locator('h3').all()],
-            }
+        try:
+            async with async_playwright() as p:
+                browser = await p.chromium.launch(**browser_launch_options)
+                context = await browser.new_context()
 
-            # Store the extracted data to the default dataset.
-            await context.push_data(data)
+                if user_agent:
+                    await context.add_init_script(
+                        f"Object.defineProperty(navigator, 'userAgent', {{value: '{user_agent}'}})"
+                    )
 
-            # Enqueue additional links found on the current page.
-            await context.enqueue_links()
+                if cookies and len(cookies) > 0:
+                    await LinkedInAuthenticator.inject_cookies(context, cookies, user_agent)
 
-        # Run the crawler with the starting requests.
-        await crawler.run(start_urls)
+                page = await context.new_page()
+
+                try:
+                    Actor.log.info(f"Starting scrape from: {search_url}")
+                    await page.goto(search_url, wait_until="networkidle", timeout=30000)
+
+                    current_page = 1
+
+                    while True:
+                        page_count += 1
+                        Actor.log.info(f"Processing page {current_page}...")
+
+                        try:
+                            await page.wait_for_load_state("networkidle")
+
+                            leads = await LinkedInParser.extract_leads_from_search_results(page)
+                            Actor.log.info(f"Extracted {len(leads)} leads from page {current_page}")
+
+                            for lead in leads:
+                                try:
+                                    await Actor.push_data(lead)
+                                    total_leads += 1
+                                except Exception as e:
+                                    ErrorHandler.handle_error(
+                                        ParsingError(f"Failed to push lead data: {str(e)}"),
+                                        f"Lead on page {current_page}",
+                                    )
+
+                            await DelayManager.apply_delay(min_delay, max_delay)
+
+                            has_next = await PaginationHandler.has_next_page(page)
+
+                            if not await PaginationHandler.should_continue_pagination(
+                                current_page, max_pages, has_next
+                            ):
+                                Actor.log.info("Pagination complete or max pages reached")
+                                break
+
+                            if not await PaginationHandler.click_next_page(page):
+                                Actor.log.info("Could not navigate to next page")
+                                break
+
+                            current_page += 1
+
+                        except Exception as e:
+                            failed_pages += 1
+                            ErrorHandler.handle_error(
+                                NavigationError(f"Error processing page {current_page}: {str(e)}"),
+                                f"Page {current_page}",
+                            )
+
+                            if current_page > 3:
+                                break
+                            await DelayManager.apply_exponential_backoff(1)
+
+                except NavigationError as e:
+                    ErrorHandler.handle_error(e, "Initial navigation")
+                    await Actor.exit()
+
+                await page.close()
+                await context.close()
+                await browser.close()
+
+        except Exception as e:
+            ErrorHandler.handle_error(e, "Browser initialization")
+            await Actor.exit()
+
+        runtime = time.time() - start_time
+        ErrorHandler.log_scraping_stats(total_leads, failed_pages, page_count, runtime)
+
+        Actor.log.info(f"Scraping completed. Total leads: {total_leads}")
