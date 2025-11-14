@@ -1,11 +1,192 @@
 {
     "actorOutputSchemaVersion": 1,
-    "title": "Output schema",
+    "title": "LinkedIn Lead Data",
+    "type": "object",
     "properties": {
-        "overview": {
+        "profileId": {
             "type": "string",
-            "title": "Overview",
-            "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+            "title": "LinkedIn Profile ID",
+            "description": "Unique identifier for the LinkedIn profile"
+        },
+        "salesNavigatorUrl": {
+            "type": "string",
+            "title": "Sales Navigator URL",
+            "description": "Direct URL to the profile in LinkedIn Sales Navigator"
+        },
+        "publicUrl": {
+            "type": "string",
+            "title": "Public LinkedIn URL",
+            "description": "Public LinkedIn profile URL"
+        },
+        "firstName": {
+            "type": "string",
+            "title": "First Name"
+        },
+        "lastName": {
+            "type": "string",
+            "title": "Last Name"
+        },
+        "headline": {
+            "type": "string",
+            "title": "Headline",
+            "description": "LinkedIn headline (current position title)"
+        },
+        "jobTitle": {
+            "type": "string",
+            "title": "Job Title",
+            "description": "Current job title"
+        },
+        "companyName": {
+            "type": "string",
+            "title": "Company Name",
+            "description": "Current company name"
+        },
+        "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "Current location"
+        },
+        "connectionType": {
+            "type": "integer",
+            "title": "Connection Type",
+            "description": "Connection degree (1st, 2nd, 3rd, or not connected)"
+        },
+        "primaryEmail": {
+            "type": "string",
+            "title": "Primary Email"
+        },
+        "allEmails": {
+            "type": "array",
+            "title": "All Emails",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "dataSource": {
+                        "type": "string"
+                    },
+                    "emailAddress": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "numOfConnections": {
+            "type": "integer",
+            "title": "Number of Connections"
+        },
+        "openLink": {
+            "type": "boolean",
+            "title": "Open Link Available"
+        },
+        "pendingInvitation": {
+            "type": "boolean",
+            "title": "Pending Invitation"
+        },
+        "viewed": {
+            "type": "boolean",
+            "title": "Profile Viewed"
+        },
+        "saved": {
+            "type": "boolean",
+            "title": "Profile Saved"
+        },
+        "premium": {
+            "type": "boolean",
+            "title": "Premium Member"
+        },
+        "profilePictureUrl": {
+            "type": "string",
+            "title": "Profile Picture URL"
+        },
+        "profileBackgroundPictureUrl": {
+            "type": "string",
+            "title": "Profile Background Picture URL"
+        },
+        "summary": {
+            "type": "string",
+            "title": "Profile Summary"
+        },
+        "positions": {
+            "type": "array",
+            "title": "Work Positions",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "companyName": {
+                        "type": "string"
+                    },
+                    "location": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "type": "boolean"
+                    },
+                    "startedOn": {
+                        "type": "object"
+                    },
+                    "endedOn": {
+                        "type": "object"
+                    }
+                }
+            }
+        },
+        "educations": {
+            "type": "array",
+            "title": "Education",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "schoolName": {
+                        "type": "string"
+                    },
+                    "schoolUrl": {
+                        "type": "string"
+                    },
+                    "startedOn": {
+                        "type": "object"
+                    },
+                    "endedOn": {
+                        "type": "object"
+                    }
+                }
+            }
+        },
+        "skills": {
+            "type": "array",
+            "title": "Skills",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "numOfEndorsement": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "unlocked": {
+            "type": "boolean",
+            "title": "Profile Unlocked"
+        },
+        "lastInteractionType": {
+            "type": "string",
+            "title": "Last Interaction Type"
+        },
+        "lastInteractionTime": {
+            "type": "integer",
+            "title": "Last Interaction Time (timestamp)"
+        },
+        "publicId": {
+            "type": "string",
+            "title": "Public LinkedIn ID"
         }
     }
 }
