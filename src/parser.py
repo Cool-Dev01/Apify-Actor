@@ -2,37 +2,99 @@ import json
 import re
 from typing import Any, Dict, Optional
 from playwright.async_api import Page
+from bs4 import BeautifulSoup
 
 
 class LinkedInParser:
 
     @staticmethod
     async def extract_leads_from_search_results(page: Page) -> list[Dict[str, Any]]:
-        leads = []
-
         try:
-            script_tags = await page.locator("script").all()
-            for script in script_tags:
-                text_content = await script.text_content()
-                if text_content and ("graphql" in text_content or "elements" in text_content):
-                    try:
-                        json_matches = re.finditer(r'\{[^{}]*"entityUrn"[^{}]*\}', text_content)
-                        for match in json_matches:
-                            try:
-                                element = json.loads(match.group(0))
-                                lead = LinkedInParser._parse_lead_element(element)
-                                if lead:
-                                    leads.append(lead)
-                            except (json.JSONDecodeError, AttributeError):
-                                continue
-                    except (json.JSONDecodeError, AttributeError):
-                        pass
+            html_content = await page.content()
+            leads = LinkedInParser._parse_with_beautifulsoup(html_content)
+            return leads
         except Exception as e:
-            pass
-
-        if not leads:
-            leads = await LinkedInParser._extract_from_dom(page)
-
+            return []
+    
+    @staticmethod
+    def _parse_with_beautifulsoup(html_content: str) -> list[Dict[str, Any]]:
+        leads = []
+        soup = BeautifulSoup(html_content, 'html.parser')
+        
+        result_containers = soup.find_all('div', attrs={'data-x-search-result': 'LEAD'})
+        
+        if not result_containers:
+            try:
+                from apify import Actor
+                Actor.log.warning(f"No LEAD containers found. HTML length: {len(html_content)}")
+                
+                all_search_result_divs = soup.find_all('div', attrs={'data-x-search-result': True})
+                Actor.log.warning(f"Found {len(all_search_result_divs)} divs with data-x-search-result attribute")
+                
+                if all_search_result_divs:
+                    first_val = all_search_result_divs[0].get('data-x-search-result')
+                    Actor.log.warning(f"First data-x-search-result value: '{first_val}'")
+                
+                anonymize_elements = soup.find_all(attrs={'data-anonymize': True})
+                Actor.log.warning(f"Found {len(anonymize_elements)} elements with data-anonymize attribute")
+            except Exception as e:
+                pass
+        
+        for container in result_containers:
+            data = {}
+            
+            name_tag = container.find('span', attrs={'data-anonymize': 'person-name'})
+            if name_tag:
+                full_name = name_tag.text.strip()
+                data['name'] = full_name
+                name_parts = full_name.split()
+                data['firstName'] = name_parts[0] if len(name_parts) > 0 else ""
+                data['lastName'] = ' '.join(name_parts[1:]) if len(name_parts) > 1 else ""
+            
+            headline_tag = container.find('span', attrs={'data-anonymize': 'title'})
+            if headline_tag:
+                data['headline'] = headline_tag.text.strip()
+            
+            location_tag = container.find('span', attrs={'data-anonymize': 'location'})
+            if location_tag:
+                data['location'] = location_tag.text.strip()
+            
+            company_tag = container.find('a', attrs={'data-anonymize': 'company-name'})
+            if company_tag:
+                data['companyName'] = company_tag.text.strip()
+            
+            img_tag = container.find('img', attrs={'data-anonymize': 'headshot-photo'})
+            if img_tag and img_tag.get('src'):
+                data['profilePictureUrl'] = img_tag['src']
+            
+            link_tag = container.find('a', attrs={'data-lead-search-result': lambda x: x and 'profile-link' in x if x else False})
+            if link_tag and link_tag.get('href'):
+                href = link_tag['href']
+                data['profileUrl'] = 'https://www.linkedin.com' + href if href.startswith('/') else href
+                match = re.search(r'/sales/lead/([^,]+)', href)
+                if match:
+                    data['profileId'] = match.group(1)
+            
+            degree_tag = container.find('span', class_='artdeco-entity-lockup__degree')
+            if degree_tag:
+                degree_text = degree_tag.text.strip()
+                if '1st' in degree_text:
+                    data['connectionType'] = 1
+                elif '2nd' in degree_text:
+                    data['connectionType'] = 2
+                else:
+                    data['connectionType'] = 3
+            else:
+                data['connectionType'] = 3
+            
+            data['openLink'] = False
+            data['pendingInvitation'] = False
+            data['premium'] = False
+            data['saved'] = False
+            data['viewed'] = False
+            
+            leads.append(data)
+        
         return leads
     
     @staticmethod
@@ -43,6 +105,28 @@ class LinkedInParser:
             
             if not lead_cards:
                 lead_cards = await page.locator('div[data-test-id="search-result"]').all()
+            
+            if not lead_cards:
+                try:
+                    from apify import Actor
+                    count = await page.locator('div[data-x-search-result]').count()
+                    Actor.log.warning(f"No LEAD containers found. Found {count} elements with data-x-search-result attribute")
+                    
+                    divs_with_data = await page.locator('div[data-x-search-result]').all()
+                    if divs_with_data:
+                        first_attr = await divs_with_data[0].get_attribute('data-x-search-result')
+                        Actor.log.warning(f"First element has data-x-search-result='{first_attr}'")
+                    
+                    body_html = await page.content()
+                    if "artdeco-entity-lockup" in body_html:
+                        Actor.log.warning("Page contains 'artdeco-entity-lockup' - results may be loaded in different container")
+                    if "data-anonymize" in body_html:
+                        Actor.log.warning("Page contains 'data-anonymize' attributes - trying to find by these")
+                        count_anonymize = await page.locator('[data-anonymize]').count()
+                        Actor.log.warning(f"Found {count_anonymize} elements with data-anonymize attribute")
+                    
+                except Exception as e:
+                    pass
             
             for card in lead_cards:
                 try:

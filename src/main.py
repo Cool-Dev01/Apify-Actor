@@ -83,6 +83,10 @@ async def main() -> None:
                             if response:
                                 Actor.log.info(f"Page response status: {response.status}")
                             await page.wait_for_load_state("domcontentloaded", timeout=30000)
+                            
+                            Actor.log.info("Waiting for JavaScript rendering (15 seconds)...")
+                            await asyncio.sleep(15)
+                            
                             break
                         except Exception as e:
                             error_str = str(e)
@@ -100,8 +104,19 @@ async def main() -> None:
                         Actor.log.info(f"Processing page {current_page}...")
 
                         try:
-                            await page.wait_for_load_state("networkidle")
-
+                            page_html = await page.content()
+                            Actor.log.info(f"Page HTML size: {len(page_html)} bytes")
+                            
+                            if "data-x-search-result" in page_html:
+                                Actor.log.info("✓ Page contains data-x-search-result markers")
+                            else:
+                                Actor.log.warning("✗ Page does NOT contain data-x-search-result markers")
+                            
+                            if "artdeco-entity-lockup" in page_html:
+                                Actor.log.info("✓ Page contains artdeco-entity-lockup elements")
+                            else:
+                                Actor.log.warning("✗ Page does NOT contain artdeco-entity-lockup elements")
+                            
                             leads = await LinkedInParser.extract_leads_from_search_results(page)
                             Actor.log.info(f"Extracted {len(leads)} leads from page {current_page}")
 
@@ -129,6 +144,9 @@ async def main() -> None:
                                 Actor.log.info("Could not navigate to next page")
                                 break
 
+                            Actor.log.info("Waiting for next page JavaScript rendering (15 seconds)...")
+                            await asyncio.sleep(15)
+                            
                             current_page += 1
 
                         except Exception as e:

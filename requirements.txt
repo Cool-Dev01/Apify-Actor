@@ -3,3 +3,4 @@
 
 apify < 4.0.0
 crawlee[playwright]
+beautifulsoup4
