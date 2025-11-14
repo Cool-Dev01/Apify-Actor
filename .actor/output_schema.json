@@ -6,187 +6,154 @@
         "profileId": {
             "type": "string",
             "title": "LinkedIn Profile ID",
-            "description": "Unique identifier for the LinkedIn profile"
+            "description": "Unique identifier for the LinkedIn profile",
+            "template": "{{profileId}}"
         },
         "salesNavigatorUrl": {
             "type": "string",
             "title": "Sales Navigator URL",
-            "description": "Direct URL to the profile in LinkedIn Sales Navigator"
+            "description": "Direct URL to the profile in LinkedIn Sales Navigator",
+            "template": "{{salesNavigatorUrl}}"
         },
         "publicUrl": {
             "type": "string",
             "title": "Public LinkedIn URL",
-            "description": "Public LinkedIn profile URL"
+            "description": "Public LinkedIn profile URL",
+            "template": "{{publicUrl}}"
         },
         "firstName": {
             "type": "string",
-            "title": "First Name"
+            "title": "First Name",
+            "template": "{{firstName}}"
         },
         "lastName": {
             "type": "string",
-            "title": "Last Name"
+            "title": "Last Name",
+            "template": "{{lastName}}"
         },
         "headline": {
             "type": "string",
             "title": "Headline",
-            "description": "LinkedIn headline (current position title)"
+            "description": "LinkedIn headline (current position title)",
+            "template": "{{headline}}"
         },
         "jobTitle": {
             "type": "string",
             "title": "Job Title",
-            "description": "Current job title"
+            "description": "Current job title",
+            "template": "{{jobTitle}}"
         },
         "companyName": {
             "type": "string",
             "title": "Company Name",
-            "description": "Current company name"
+            "description": "Current company name",
+            "template": "{{companyName}}"
         },
         "location": {
             "type": "string",
             "title": "Location",
-            "description": "Current location"
+            "description": "Current location",
+            "template": "{{location}}"
         },
         "connectionType": {
-            "type": "integer",
+            "type": "string",
             "title": "Connection Type",
-            "description": "Connection degree (1st, 2nd, 3rd, or not connected)"
+            "description": "Connection degree (1st, 2nd, 3rd, or not connected)",
+            "template": "{{connectionType}}"
         },
         "primaryEmail": {
             "type": "string",
-            "title": "Primary Email"
+            "title": "Primary Email",
+            "template": "{{primaryEmail}}"
         },
         "allEmails": {
-            "type": "array",
+            "type": "string",
             "title": "All Emails",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "dataSource": {
-                        "type": "string"
-                    },
-                    "emailAddress": {
-                        "type": "string"
-                    }
-                }
-            }
+            "description": "All email addresses for the profile",
+            "template": "{{allEmails}}"
         },
         "numOfConnections": {
-            "type": "integer",
-            "title": "Number of Connections"
+            "type": "string",
+            "title": "Number of Connections",
+            "template": "{{numOfConnections}}"
         },
         "openLink": {
-            "type": "boolean",
-            "title": "Open Link Available"
+            "type": "string",
+            "title": "Open Link Available",
+            "template": "{{openLink}}"
         },
         "pendingInvitation": {
-            "type": "boolean",
-            "title": "Pending Invitation"
+            "type": "string",
+            "title": "Pending Invitation",
+            "template": "{{pendingInvitation}}"
         },
         "viewed": {
-            "type": "boolean",
-            "title": "Profile Viewed"
+            "type": "string",
+            "title": "Profile Viewed",
+            "template": "{{viewed}}"
         },
         "saved": {
-            "type": "boolean",
-            "title": "Profile Saved"
+            "type": "string",
+            "title": "Profile Saved",
+            "template": "{{saved}}"
         },
         "premium": {
-            "type": "boolean",
-            "title": "Premium Member"
+            "type": "string",
+            "title": "Premium Member",
+            "template": "{{premium}}"
         },
         "profilePictureUrl": {
             "type": "string",
-            "title": "Profile Picture URL"
+            "title": "Profile Picture URL",
+            "template": "{{profilePictureUrl}}"
         },
         "profileBackgroundPictureUrl": {
             "type": "string",
-            "title": "Profile Background Picture URL"
+            "title": "Profile Background Picture URL",
+            "template": "{{profileBackgroundPictureUrl}}"
         },
         "summary": {
             "type": "string",
-            "title": "Profile Summary"
+            "title": "Profile Summary",
+            "template": "{{summary}}"
         },
         "positions": {
-            "type": "array",
+            "type": "string",
             "title": "Work Positions",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "title": {
-                        "type": "string"
-                    },
-                    "companyName": {
-                        "type": "string"
-                    },
-                    "location": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "current": {
-                        "type": "boolean"
-                    },
-                    "startedOn": {
-                        "type": "object"
-                    },
-                    "endedOn": {
-                        "type": "object"
-                    }
-                }
-            }
+            "description": "List of work positions",
+            "template": "{{positions}}"
         },
         "educations": {
-            "type": "array",
+            "type": "string",
             "title": "Education",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "schoolName": {
-                        "type": "string"
-                    },
-                    "schoolUrl": {
-                        "type": "string"
-                    },
-                    "startedOn": {
-                        "type": "object"
-                    },
-                    "endedOn": {
-                        "type": "object"
-                    }
-                }
-            }
+            "description": "List of education records",
+            "template": "{{educations}}"
         },
         "skills": {
-            "type": "array",
+            "type": "string",
             "title": "Skills",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string"
-                    },
-                    "numOfEndorsement": {
-                        "type": "integer"
-                    }
-                }
-            }
+            "description": "List of skills with endorsement counts",
+            "template": "{{skills}}"
         },
         "unlocked": {
-            "type": "boolean",
-            "title": "Profile Unlocked"
+            "type": "string",
+            "title": "Profile Unlocked",
+            "template": "{{unlocked}}"
         },
         "lastInteractionType": {
             "type": "string",
-            "title": "Last Interaction Type"
+            "title": "Last Interaction Type",
+            "template": "{{lastInteractionType}}"
         },
         "lastInteractionTime": {
-            "type": "integer",
-            "title": "Last Interaction Time (timestamp)"
+            "type": "string",
+            "title": "Last Interaction Time (timestamp)",
+            "template": "{{lastInteractionTime}}"
         },
         "publicId": {
             "type": "string",
-            "title": "Public LinkedIn ID"
+            "title": "Public LinkedIn ID",
+            "template": "{{publicId}}"
         }
     }
 }
