@@ -16,21 +16,42 @@ from .errors import ErrorHandler, AuthenticationError, ParsingError, NavigationE
 async def scroll_to_load_all_results(page: Page, target_count: int = 25, max_scrolls: int = 20) -> None:
     Actor.log.info(f"Scrolling to load all {target_count} items on the page...")
     
+    page_info = await page.evaluate("""
+        () => ({
+            innerHeight: window.innerHeight,
+            scrollHeight: document.documentElement.scrollHeight,
+            offsetHeight: document.body.offsetHeight,
+            itemCount: document.querySelectorAll('[data-x-search-result]').length
+        })
+    """)
+    Actor.log.info(f"Page info - Viewport height: {page_info['innerHeight']}, "
+                   f"Content height: {page_info['scrollHeight']}, "
+                   f"Initial items: {page_info['itemCount']}")
+    
     for scroll_attempt in range(max_scrolls):
-        await page.evaluate("window.scrollBy(0, window.innerHeight)")
+        scroll_result = await page.evaluate("""
+            () => {
+                window.scrollBy(0, window.innerHeight);
+                return {
+                    scrollY: window.scrollY,
+                    scrollHeight: document.documentElement.scrollHeight
+                };
+            }
+        """)
         await asyncio.sleep(0.5)
         
         current_count = await page.evaluate(
             "document.querySelectorAll('[data-x-search-result]').length"
         )
-        Actor.log.info(f"Scroll {scroll_attempt + 1}: {current_count} items loaded")
+        Actor.log.info(f"Scroll {scroll_attempt + 1}: scrollY={scroll_result['scrollY']}, "
+                       f"{current_count} items loaded")
         
         if current_count >= target_count:
             Actor.log.info(f"Reached target count of {target_count} items")
             break
         
         is_at_bottom = await page.evaluate(
-            "(window.innerHeight + window.scrollY) >= document.body.offsetHeight"
+            "(window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight"
         )
         if is_at_bottom:
             Actor.log.info(f"Reached bottom of page with {current_count} items")
@@ -98,7 +119,10 @@ async def main() -> None:
         try:
             async with async_playwright() as p:
                 browser = await p.chromium.launch(**browser_launch_options)
-                context = await browser.new_context(user_agent=user_agent)
+                context = await browser.new_context(
+                    user_agent=user_agent,
+                    viewport={"width": 1920, "height": 1080}
+                )
                 await context.add_cookies(playwright_cookies)
                 page = await context.new_page()
 
