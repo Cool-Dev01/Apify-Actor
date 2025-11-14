@@ -71,6 +71,16 @@ async def main() -> None:
                         try:
                             await page.goto("https://www.linkedin.com/", wait_until="domcontentloaded", timeout=30000)
                             Actor.log.info("Successfully loaded LinkedIn home page")
+                            
+                            try:
+                                import os
+                                os.makedirs('./apify_storage/datasets/default', exist_ok=True)
+                                screenshot_path = './apify_storage/datasets/default/linkedin_home_screenshot.png'
+                                await page.screenshot(path=screenshot_path)
+                                Actor.log.info(f"Screenshot saved: {screenshot_path}")
+                            except Exception as e:
+                                Actor.log.warning(f"Could not save screenshot: {str(e)}")
+                            
                             await asyncio.sleep(2)
                         except Exception as e:
                             Actor.log.warning(f"Could not validate cookies: {str(e)}")
@@ -86,6 +96,15 @@ async def main() -> None:
                             
                             Actor.log.info("Waiting for JavaScript rendering (15 seconds)...")
                             await asyncio.sleep(15)
+                            
+                            try:
+                                import os
+                                os.makedirs('./apify_storage/datasets/default', exist_ok=True)
+                                screenshot_path = './apify_storage/datasets/default/search_results_screenshot.png'
+                                await page.screenshot(path=screenshot_path)
+                                Actor.log.info(f"Search results screenshot saved: {screenshot_path}")
+                            except Exception as e:
+                                Actor.log.warning(f"Could not save screenshot: {str(e)}")
                             
                             break
                         except Exception as e:
