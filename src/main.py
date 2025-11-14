@@ -13,51 +13,26 @@ from .delays import DelayManager
 from .errors import ErrorHandler, AuthenticationError, ParsingError, NavigationError
 
 
-async def scroll_to_load_all_results(page: Page, target_count: int = 25, max_scrolls: int = 20) -> None:
-    Actor.log.info(f"Scrolling to load all {target_count} items on the page...")
+async def scroll_and_wait_for_items(page: Page, target_count: int = 25, max_scrolls: int = 30) -> None:
+    Actor.log.info(f"Scrolling to load all {target_count} items...")
     
-    page_info = await page.evaluate("""
-        () => ({
-            innerHeight: window.innerHeight,
-            scrollHeight: document.documentElement.scrollHeight,
-            offsetHeight: document.body.offsetHeight,
-            itemCount: document.querySelectorAll('[data-x-search-result]').length
-        })
-    """)
-    Actor.log.info(f"Page info - Viewport height: {page_info['innerHeight']}, "
-                   f"Content height: {page_info['scrollHeight']}, "
-                   f"Initial items: {page_info['itemCount']}")
-    
-    for scroll_attempt in range(max_scrolls):
-        scroll_result = await page.evaluate("""
-            () => {
-                window.scrollBy(0, window.innerHeight);
-                return {
-                    scrollY: window.scrollY,
-                    scrollHeight: document.documentElement.scrollHeight
-                };
-            }
-        """)
-        await asyncio.sleep(0.5)
-        
+    for scroll_num in range(max_scrolls):
         current_count = await page.evaluate(
             "document.querySelectorAll('[data-x-search-result]').length"
         )
-        Actor.log.info(f"Scroll {scroll_attempt + 1}: scrollY={scroll_result['scrollY']}, "
-                       f"{current_count} items loaded")
+        Actor.log.info(f"Scroll {scroll_num}: {current_count} items loaded")
         
         if current_count >= target_count:
-            Actor.log.info(f"Reached target count of {target_count} items")
+            Actor.log.info(f"Reached target of {target_count} items!")
             break
         
-        is_at_bottom = await page.evaluate(
-            "(window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight"
-        )
-        if is_at_bottom:
-            Actor.log.info(f"Reached bottom of page with {current_count} items")
-            break
+        await page.evaluate("window.scrollBy(0, 300)")
+        await asyncio.sleep(2)
     
-    await asyncio.sleep(1)
+    final_count = await page.evaluate(
+        "document.querySelectorAll('[data-x-search-result]').length"
+    )
+    Actor.log.info(f"Final count: {final_count} items loaded")
 
 
 async def main() -> None:
@@ -135,9 +110,6 @@ async def main() -> None:
                             Actor.log.info(f"Page response status: {response.status}")
                         await page.wait_for_load_state("domcontentloaded", timeout=30000)
 
-                        Actor.log.info("Waiting for JavaScript rendering (15 seconds)...")
-                        await asyncio.sleep(15)
-
                         try:
                             import os
                             os.makedirs('./apify_storage/datasets/default', exist_ok=True)
@@ -147,7 +119,7 @@ async def main() -> None:
                         except Exception as e:
                             Actor.log.warning(f"Could not save screenshot: {str(e)}")
 
-                        await scroll_to_load_all_results(page, target_count=25)
+                        await scroll_and_wait_for_items(page, target_count=25)
 
                         break
                     except Exception as e:
@@ -206,10 +178,7 @@ async def main() -> None:
                             Actor.log.info("Could not navigate to next page")
                             break
 
-                        Actor.log.info("Waiting for next page JavaScript rendering (15 seconds)...")
-                        await asyncio.sleep(15)
-
-                        await scroll_to_load_all_results(page, target_count=25)
+                        await scroll_and_wait_for_items(page, target_count=25)
 
                         current_page += 1
 
