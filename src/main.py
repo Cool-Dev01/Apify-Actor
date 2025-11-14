@@ -39,8 +39,13 @@ async def main() -> None:
             await Actor.exit()
 
         proxy_url = await ProxyManager.get_proxy_url(proxy_config)
-        if proxy_config.get("useApifyProxy") and not proxy_url:
+        if cookies and len(cookies) > 0:
+            Actor.log.info("Cookies provided - skipping proxy to avoid IP mismatch issues")
+            proxy_url = None
+        elif proxy_config.get("useApifyProxy") and not proxy_url:
             Actor.log.warning("Apify proxy requested but failed to initialize, continuing without proxy")
+        elif proxy_url:
+            Actor.log.info(f"Using proxy: {proxy_url.split('?')[0]}")
 
         browser_launch_options = ProxyManager.get_browser_launch_options(proxy_url)
 
@@ -55,21 +60,35 @@ async def main() -> None:
                     )
 
                 if cookies and len(cookies) > 0:
+                    Actor.log.info(f"Injecting {len(cookies)} cookies...")
                     await LinkedInAuthenticator.inject_cookies(context, cookies, user_agent)
 
                 page = await context.new_page()
 
                 try:
+                    if cookies and len(cookies) > 0:
+                        Actor.log.info("Validating cookies by visiting LinkedIn home...")
+                        try:
+                            await page.goto("https://www.linkedin.com/", wait_until="domcontentloaded", timeout=30000)
+                            Actor.log.info("Successfully loaded LinkedIn home page")
+                            await asyncio.sleep(2)
+                        except Exception as e:
+                            Actor.log.warning(f"Could not validate cookies: {str(e)}")
+                    
                     Actor.log.info(f"Starting scrape from: {search_url}")
                     
                     for attempt in range(3):
                         try:
-                            await page.goto(search_url, wait_until="load", timeout=60000)
+                            response = await page.goto(search_url, wait_until="load", timeout=60000)
+                            if response:
+                                Actor.log.info(f"Page response status: {response.status}")
                             await page.wait_for_load_state("domcontentloaded", timeout=30000)
                             break
                         except Exception as e:
+                            error_str = str(e)
+                            Actor.log.warning(f"Navigation attempt {attempt + 1} failed: {error_str}")
                             if attempt < 2:
-                                Actor.log.warning(f"Navigation attempt {attempt + 1} failed, retrying in 5s: {str(e)}")
+                                Actor.log.info(f"Retrying in 5s...")
                                 await asyncio.sleep(5)
                             else:
                                 raise
