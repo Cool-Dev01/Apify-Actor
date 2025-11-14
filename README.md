@@ -1,70 +1,150 @@
-## Python Crawlee with Playwright template
+## LinkedIn Sales Navigator Scraper
 
-<!-- This is an Apify template readme -->
+An Apify actor that automates scraping of LinkedIn Sales Navigator search results using Playwright browser automation. Extracts lead information including names, job titles, companies, locations, profile URLs, and connection degrees. Supports authentication via LinkedIn session cookies, configurable delays, proxy settings, and multi-page pagination.
 
-A template for [web scraping](https://apify.com/web-scraping) data from websites starting from provided URLs using Python. The starting URLs are passed through the Actor's input schema, defined by the [input schema](https://docs.apify.com/platform/actors/development/input-schema). The template uses [Crawlee for Python](https://crawlee.dev/python) for efficient web crawling, making requests via headless browser managed by [Playwright](https://playwright.dev/python/), and handling each request through a user-defined handler that uses [Playwright](https://playwright.dev/python/) API to extract data from the page. Enqueued URLs are managed in the [request queue](https://crawlee.dev/python/api/class/RequestQueue), and the extracted data is saved in a [dataset](https://crawlee.dev/python/api/class/Dataset) for easy access.
+## Features
 
-## Included features
-
-- **[Apify SDK](https://docs.apify.com/sdk/python/)** - a toolkit for building Apify [Actors](https://apify.com/actors) in Python.
-- **[Crawlee for Python](https://crawlee.dev/python/)** - a web scraping and browser automation library.
-- **[Input schema](https://docs.apify.com/platform/actors/development/input-schema)** - define and validate a schema for your Actor's input.
-- **[Request queue](https://crawlee.dev/python/api/class/RequestQueue)** - manage the URLs you want to scrape in a queue.
-- **[Dataset](https://crawlee.dev/python/api/class/Dataset)** - store and access structured data extracted from web pages.
-- **[Playwright](https://playwright.dev/python/)** - a library for managing headless browsers.
-
-## Resources
-
-- [Video introduction to Python SDK](https://www.youtube.com/watch?v=C8DmvJQS3jk)
-- [Webinar introducing to Crawlee for Python](https://www.youtube.com/live/ip8Ii0eLfRY)
-- [Apify Python SDK documentation](https://docs.apify.com/sdk/python/)
-- [Crawlee for Python documentation](https://crawlee.dev/python/docs/quick-start)
-- [Python tutorials in Academy](https://docs.apify.com/academy/python)
-- [Integration with Make, GitHub, Zapier, Google Drive, and other apps](https://apify.com/integrations)
-- [Video guide on getting scraped data using Apify API](https://www.youtube.com/watch?v=ViYYDHSBAKM)
-- A short guide on how to build web scrapers using code templates:
-
-[web scraper template](https://www.youtube.com/watch?v=u-i-Korzf8w)
+- **LinkedIn Authentication** - Inject session cookies for authenticated access to Sales Navigator
+- **Lead Data Extraction** - Parse and extract structured lead information from search results
+- **Multi-Page Scraping** - Automatically handle pagination with configurable page limits
+- **Proxy Support** - Optional Apify proxy integration with residential IP support
+- **Request Delays** - Configurable min/max delays between requests with jitter to avoid detection
+- **Error Handling** - Comprehensive error handling with detailed logging
+- **User Agent Spoofing** - Custom user agent support for browser identification
+- **[Apify SDK](https://docs.apify.com/sdk/python/)** - Full Apify integration for cloud execution
+- **[Playwright](https://playwright.dev/python/)** - Browser automation for JavaScript-rendered content
 
 
-## Getting started
+## Configuration
 
-For complete information [see this article](https://docs.apify.com/platform/actors/development#build-actor-locally). To run the Actor use the following command:
+### Input Parameters
+
+- **cookies** *(required, array)* - Array of LinkedIn session cookies for authentication. Each cookie should have:
+  - `name` - Cookie name
+  - `value` - Cookie value
+  - `domain` - Cookie domain (typically `.linkedin.com`)
+  - Other standard cookie properties (path, expires, secure, httpOnly, sameSite)
+
+- **searchUrl** *(required, string)* - LinkedIn Sales Navigator search URL to scrape
+  - Example: `https://www.linkedin.com/sales/search/people?query=...`
+
+- **userAgent** *(optional, string)* - Browser user agent string
+  - Default: Modern Chrome user agent
+
+- **maxPages** *(optional, integer)* - Maximum number of search result pages to scrape
+  - 0 = unlimited pagination
+  - Default: 0
+
+- **minDelay** *(optional, integer)* - Minimum delay between requests in seconds
+  - Default: 5
+
+- **maxDelay** *(optional, integer)* - Maximum delay between requests in seconds
+  - Default: 30
+
+- **proxy** *(optional, object)* - Proxy configuration
+  - `useApifyProxy` - Enable Apify proxy (boolean)
+  - `apifyProxyGroups` - Proxy groups to use, e.g., ["RESIDENTIAL"]
+
+### Output Data
+
+The actor extracts the following lead information for each profile:
+
+```json
+{
+  "profileId": "LinkedIn profile ID",
+  "salesNavigatorUrl": "Direct Sales Navigator profile URL",
+  "publicUrl": "Public LinkedIn profile URL",
+  "firstName": "First name",
+  "lastName": "Last name",
+  "headline": "Current position headline",
+  "jobTitle": "Job title",
+  "companyName": "Current company",
+  "location": "Location",
+  "connectionType": 1,
+  "openLink": false,
+  "saved": false,
+  "viewed": false
+}
+```
+
+## Getting Started
+
+### Local Testing
+
+1. Update `storage/key_value_stores/default/INPUT.json` with your LinkedIn cookies and search URL
+2. Run the actor locally:
 
 ```bash
+cd Linkedin-Profile-Scraper
 apify run
 ```
 
-## Deploy to Apify
+### Extracting LinkedIn Cookies
 
-### Connect Git repository to Apify
+1. Open LinkedIn Sales Navigator in your browser
+2. Open Developer Tools (F12)
+3. Go to Application → Cookies
+4. Export cookies (you can use browser extensions or manually copy them)
+5. Format as JSON array and add to INPUT.json
 
-If you've created a Git repository for the project, you can easily connect to Apify:
+## Project Structure
+
+```
+src/
+├── main.py              - Main actor entry point and orchestration
+├── auth.py              - LinkedIn authentication and cookie handling
+├── parser.py            - HTML parsing and lead data extraction
+├── proxy.py             - Proxy management and configuration
+├── pagination.py        - Multi-page navigation handling
+├── delays.py            - Request delays with jitter and exponential backoff
+└── errors.py            - Error handling and logging utilities
+```
+
+## Deployment to Apify
+
+### Method 1: Git Repository
 
 1. Go to [Actor creation page](https://console.apify.com/actors/new)
-2. Click on **Link Git Repository** button
+2. Click **Link Git Repository** button
+3. Configure and deploy
 
-### Push project on your local machine to Apify
+### Method 2: Local Push
 
-You can also deploy the project on your local machine to Apify without the need for the Git repository.
+```bash
+apify login
+apify push
+```
 
-1. Log in to Apify. You will need to provide your [Apify API Token](https://console.apify.com/account/integrations) to complete this action.
+## Error Handling
 
-    ```bash
-    apify login
-    ```
+The actor includes comprehensive error handling for:
 
-2. Deploy your Actor. This command will deploy and build the Actor on the Apify Platform. You can find your newly created Actor under [Actors -> My Actors](https://console.apify.com/actors?tab=my).
+- **Authentication Errors** - Invalid or expired cookies
+- **Network Errors** - Connection timeouts and failures
+- **Parsing Errors** - HTML structure changes
+- **Navigation Errors** - Page navigation failures
+- **Proxy Errors** - Proxy connection issues
 
-    ```bash
-    apify push
-    ```
+All errors are logged with context for debugging.
 
-## Documentation reference
+## Rate Limiting
 
-To learn more about Apify and Actors, take a look at the following resources:
+The actor implements configurable delays to avoid detection:
 
-- [Apify SDK for JavaScript documentation](https://docs.apify.com/sdk/js)
-- [Apify SDK for Python documentation](https://docs.apify.com/sdk/python)
+- Random delay between `minDelay` and `maxDelay`
+- Additional jitter (0.8x - 1.2x multiplier)
+- Exponential backoff on failures
+
+## Important Notes
+
+- ⚠️ Ensure LinkedIn session cookies are valid and not expired
+- ⚠️ Respect LinkedIn's Terms of Service
+- ⚠️ Use appropriate delays to avoid account restrictions
+- 💡 Consider using Apify's Residential Proxy for better success rates
+
+## Resources
+
+- [Apify Python SDK documentation](https://docs.apify.com/sdk/python)
+- [Playwright documentation](https://playwright.dev/python/)
 - [Apify Platform documentation](https://docs.apify.com/platform)
-- [Join our developer community on Discord](https://discord.com/invite/jyEM2PRvMU)
+- [Apify Discord Community](https://discord.com/invite/jyEM2PRvMU)
