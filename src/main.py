@@ -1,227 +1,163 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import random
-import time
-from typing import Any, Optional
+from datetime import datetime
 from apify import Actor
 from playwright.async_api import async_playwright, Page
 
 from .input_handler import InputHandler
 from .parser import LinkedInParser
-from .proxy import ProxyManager
-from .pagination import PaginationHandler
-from .delays import DelayManager
-from .errors import ErrorHandler, AuthenticationError, ParsingError, NavigationError
 
 
-async def scroll_and_wait_for_items(page: Page, target_count: int = 25, max_scrolls: int = 30) -> None:
-    print(f"Scrolling to load all {target_count} items...")
+async def scroll_linkedin_results(page: Page, page_num: int) -> None:
+    print(f"Scrolling page {page_num}...")
     
-    for scroll_num in range(max_scrolls):
-        current_count = await page.evaluate(
-            "document.querySelectorAll('[data-x-search-result]').length"
+    scroll_selector = "#search-results-container"
+    fallbacks = [
+        "#search-results-container",
+        "div[data-test-search-results-container]",
+        "div.overflow-y-auto",
+        "ul.reusable-search__entity-result-list",
+        "body",
+    ]
+    
+    for sel in fallbacks:
+        try:
+            if await page.query_selector(sel):
+                scroll_selector = sel
+                break
+        except:
+            continue
+    
+    prev_height = -1
+    same_count = 0
+    
+    while True:
+        await page.evaluate(
+            """
+            (sel) => {
+                const el = document.querySelector(sel);
+                if (el) el.scrollBy(0, 350);
+                else window.scrollBy(0, 350);
+            }
+            """,
+            scroll_selector
         )
-        print(f"Scroll {scroll_num}: {current_count} items loaded")
         
-        if current_count >= target_count:
-            print(f"Reached target of {target_count} items!")
-            break
+        await page.wait_for_timeout(random.randint(700, 1200))
+        await page.wait_for_timeout(200)
         
-        await page.evaluate("window.scrollBy(0, 300)")
-        await asyncio.sleep(2)
-    
-    final_count = await page.evaluate(
-        "document.querySelectorAll('[data-x-search-result]').length"
-    )
-    print(f"Final count: {final_count} items loaded")
+        new_height = await page.evaluate(
+            """
+            (sel) => {
+                const el = document.querySelector(sel);
+                return el ? el.scrollHeight : document.body.scrollHeight;
+            }
+            """,
+            scroll_selector
+        )
+        
+        if new_height == prev_height:
+            same_count += 1
+        else:
+            same_count = 0
+        
+        if same_count >= 6:
+            print("Scrolling finished.")
+            return
+        
+        prev_height = new_height
 
 
 async def main() -> None:
-    start_time = time.time()
-    total_leads = 0
-    failed_pages = 0
-    page_count = 0
-
     async with Actor:
-        actor_input = await InputHandler.get_input()
+        inp = await InputHandler.get_input()
 
-        cookies = actor_input.get("cookies", [])
-        user_agent = actor_input.get(
-            "userAgent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-        )
-        search_url = actor_input.get("searchUrl")
-        max_pages = actor_input.get("maxPages", 0)
-        min_delay = actor_input.get("minDelay", 5)
-        max_delay = actor_input.get("maxDelay", 30)
-        proxy_config = actor_input.get("proxy", {})
+        cookies = inp.get("cookie", [])
+        if isinstance(cookies, str):
+            cookies = json.loads(cookies)
 
-        is_valid, error_msg = ErrorHandler.validate_input(cookies, search_url)
-        if not is_valid:
-            print(f"Invalid input: {error_msg}")
-            await Actor.exit()
+        search_url = inp.get("searchUrl")
+        user_agent = inp.get("userAgent")
+        min_delay = inp.get("minDelay", 5)
+        max_delay = inp.get("maxDelay", 20)
 
-        proxy_url = await ProxyManager.get_proxy_url(proxy_config)
-        if cookies and len(cookies) > 0:
-            print("Cookies provided - skipping proxy to avoid IP mismatch issues")
-            proxy_url = None
-        elif proxy_config.get("useApifyProxy") and not proxy_url:
-            print("Apify proxy requested but failed to initialize, continuing without proxy")
-        elif proxy_url:
-            print(f"Using proxy: {proxy_url.split('?')[0]}")
-
-        browser_launch_options = ProxyManager.get_browser_launch_options(proxy_url)
-
-        # Convert cookies to Playwright format
         playwright_cookies = []
         for c in cookies:
             pc = {
-                'name': c['name'],
-                'value': c['value'],
-                'domain': c['domain'],
-                'path': c.get('path', '/'),
-                'secure': c.get('secure', False),
-                'httpOnly': c.get('httpOnly', False),
+                "name": c["name"],
+                "value": c["value"],
+                "domain": c["domain"],
+                "path": c["path"],
+                "secure": c.get("secure", False),
+                "httpOnly": c.get("httpOnly", False),
             }
-            if 'expirationDate' in c:
-                pc['expires'] = int(c['expirationDate'])
-            same = c.get('sameSite')
-            if same == 'no_restriction' or same is None:
-                pc['sameSite'] = 'None'
-            elif same in ['Strict', 'Lax']:
-                pc['sameSite'] = same
+            if "expirationDate" in c:
+                pc["expires"] = int(c["expirationDate"])
             playwright_cookies.append(pc)
 
-        try:
-            async with async_playwright() as p:
-                browser = await p.chromium.launch(**browser_launch_options)
-                context = await browser.new_context(
-                    user_agent=user_agent,
-                    viewport={"width": 1920, "height": 1080}
-                )
-                await context.add_cookies(playwright_cookies)
-                page = await context.new_page()
+        print("Starting Playwright...")
+        os.makedirs("debug", exist_ok=True)
 
-                print(f"Starting scrape from: {search_url}")
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True)
+            context = await browser.new_context(
+                user_agent=user_agent,
+                locale="en-US",
+                timezone_id="America/New_York"
+            )
+            await context.add_cookies(playwright_cookies)
+            page = await context.new_page()
 
-                for attempt in range(3):
-                    try:
-                        response = await page.goto(search_url, wait_until="load", timeout=60000)
-                        if response:
-                            print(f"Page response status: {response.status}")
-                        await page.wait_for_load_state("domcontentloaded", timeout=30000)
+            await page.goto(search_url)
+            await page.wait_for_load_state("load")
+            await page.wait_for_timeout(5000)
 
-                        try:
-                            os.makedirs('./apify_storage/datasets/default', exist_ok=True)
-                            screenshot_path = './apify_storage/datasets/default/search_results_screenshot.png'
-                            await page.screenshot(path=screenshot_path)
-                            print(f"Search results screenshot saved: {screenshot_path}")
-                        except Exception as e:
-                            print(f"Could not save screenshot: {str(e)}")
+            all_results = []
+            page_num = 1
 
-                        await scroll_and_wait_for_items(page, target_count=25)
+            while True:
+                print(f"\n=== PAGE {page_num} ===")
 
-                        break
-                    except Exception as e:
-                        error_str = str(e)
-                        print(f"Navigation attempt {attempt + 1} failed: {error_str}")
-                        if attempt < 2:
-                            print(f"Retrying in 5s...")
-                            await asyncio.sleep(5)
-                        else:
-                            raise
+                await scroll_linkedin_results(page, page_num)
 
-                current_page = 1
+                html = await page.content()
+                with open(f"debug/debug_page_{page_num}.html", "w", encoding="utf-8") as f:
+                    f.write(html)
+                await page.screenshot(path=f"debug/page_{page_num}.png", full_page=True)
 
-                while True:
-                    page_count += 1
-                    print(f"\n=== PAGE {current_page} ===")
+                parsed = LinkedInParser.parse_linkedin_search(html)
+                print(f"Parsed {len(parsed)} results.")
+                all_results.extend(parsed)
 
-                    try:
-                        page_html = await page.content()
-                        print(f"Page HTML size: {len(page_html)} bytes")
+                next_btn = page.locator('button[aria-label="Next"]').first
+                if await next_btn.count() == 0 or not await next_btn.is_enabled():
+                    print("No Next button → scraping finished.")
+                    break
 
-                        try:
-                            os.makedirs("debug", exist_ok=True)
-                            html_path = f"debug/debug_page_{current_page}.html"
-                            with open(html_path, "w", encoding="utf-8") as f:
-                                f.write(page_html)
-                            screenshot_path = f"debug/page_{current_page}.png"
-                            await page.screenshot(path=screenshot_path, full_page=True)
-                            print(f"Debug artifacts saved: {html_path}, {screenshot_path}")
-                        except Exception as e:
-                            print(f"Could not save debug artifacts: {str(e)}")
+                print("Clicking next...")
+                await next_btn.scroll_into_view_if_needed()
+                await next_btn.click()
 
-                        if "data-x-search-result" in page_html:
-                            print("✓ Page contains data-x-search-result markers")
-                        else:
-                            print("✗ Page does NOT contain data-x-search-result markers")
+                delay = random.randint(min_delay + 2, max_delay + 5)
+                print(f"Sleeping {delay}s for next page load...")
+                await asyncio.sleep(delay)
 
-                        if "artdeco-entity-lockup" in page_html:
-                            print("✓ Page contains artdeco-entity-lockup elements")
-                        else:
-                            print("✗ Page does NOT contain artdeco-entity-lockup elements")
+                page_num += 1
 
-                        leads = await LinkedInParser.extract_leads_from_search_results(page)
-                        print(f"Parsed {len(leads)} results.")
-
-                        for lead in leads:
-                            try:
-                                await Actor.push_data(lead)
-                                total_leads += 1
-                            except Exception as e:
-                                ErrorHandler.handle_error(
-                                    ParsingError(f"Failed to push lead data: {str(e)}"),
-                                    f"Lead on page {current_page}",
-                                )
-
-                        await DelayManager.apply_delay(min_delay, max_delay)
-
-                        has_next = await PaginationHandler.has_next_page(page)
-
-                        if not await PaginationHandler.should_continue_pagination(
-                            current_page, max_pages, has_next
-                        ):
-                            print("No Next button → scraping finished.")
-                            break
-
-                        if not await PaginationHandler.click_next_page(page):
-                            print("Could not navigate to next page")
-                            break
-                        
-                        print("Clicking next...")
-                        delay = random.randint(min_delay + 2, max_delay + 5)
-                        print(f"Sleeping {delay}s for next page load...")
-
-                        await scroll_and_wait_for_items(page, target_count=25)
-
-                        current_page += 1
-
-                    except Exception as e:
-                        failed_pages += 1
-                        print(f"Error processing page {current_page}: {str(e)}")
-                        ErrorHandler.handle_error(
-                            NavigationError(f"Error processing page {current_page}: {str(e)}"),
-                            f"Page {current_page}",
-                        )
-
-                        if current_page > 3:
-                            break
-                        await DelayManager.apply_exponential_backoff(1)
-
-            await page.close()
-            await context.close()
             await browser.close()
 
-        except Exception as e:
-            ErrorHandler.handle_error(e, "Browser initialization")
-            await Actor.exit()
+        summary = {
+            "totalResults": len(all_results),
+            "pages": page_num,
+            "timestamp": datetime.now().isoformat()
+        }
 
-        runtime = time.time() - start_time
-        
+        await Actor.push_data(all_results)
+        await Actor.set_value("summary", summary)
+
         print("\n=== DONE ===")
-        print(f"TOTAL RESULTS: {total_leads}")
-        
-        ErrorHandler.log_scraping_stats(total_leads, failed_pages, page_count, runtime)
+        print(f"TOTAL RESULTS: {len(all_results)}")

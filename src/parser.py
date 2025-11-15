@@ -9,10 +9,79 @@ import os
 class LinkedInParser:
 
     @staticmethod
+    def parse_linkedin_search(html: str) -> list[Dict[str, Any]]:
+        soup = BeautifulSoup(html, "html.parser")
+        results = []
+
+        containers = soup.select("li.artdeco-list__item div[data-x-search-result='LEAD']")
+        if not containers:
+            containers = soup.select("div[data-x-search-result='LEAD']")
+
+        for c in containers:
+            d = {}
+
+            name = c.select_one('[data-anonymize="person-name"]')
+            if name:
+                full = name.get_text(strip=True)
+                parts = full.split()
+                d["name"] = full
+                d["firstName"] = parts[0]
+                d["lastName"] = " ".join(parts[1:]) if len(parts) > 1 else ""
+            else:
+                d["name"] = d["firstName"] = d["lastName"] = ""
+
+            t = c.select_one('[data-anonymize="title"]')
+            d["headline"] = t.get_text(strip=True) if t else ""
+            d["jobTitle"] = d["headline"]
+
+            loc = c.select_one('[data-anonymize="location"]')
+            d["location"] = loc.get_text(strip=True) if loc else ""
+
+            comp = c.select_one('[data-anonymize="company-name"]')
+            d["companyName"] = comp.get_text(strip=True) if comp else ""
+
+            link = (
+                c.select_one("a[data-lead-search-result*='profile-link']")
+                or c.select_one("a[href*='/sales/lead/']")
+                or c.find("a", href=True)
+            )
+            if link and link.has_attr("href"):
+                href = link["href"]
+                d["profileUrl"] = "https://www.linkedin.com" + href if href.startswith("/") else href
+            else:
+                d["profileUrl"] = ""
+
+            pid = ""
+            if d["profileUrl"]:
+                m = re.search(r"/sales/lead/([^/?&,]+)", d["profileUrl"])
+                if m:
+                    pid = m.group(1)
+            d["profileId"] = pid
+
+            img = (
+                c.select_one('img[data-anonymize="headshot-photo"]')
+                or c.select_one("img[src*='media']")
+            )
+            d["profilePictureUrl"] = img["src"] if img and img.has_attr("src") else ""
+
+            degree = c.select_one(".artdeco-entity-lockup__degree")
+            txt = degree.get_text(strip=True) if degree else ""
+            if "1st" in txt:
+                d["connectionType"] = 1
+            elif "2nd" in txt:
+                d["connectionType"] = 2
+            else:
+                d["connectionType"] = 3
+
+            results.append(d)
+
+        return results
+
+    @staticmethod
     async def extract_leads_from_search_results(page: Page) -> list[Dict[str, Any]]:
         try:
             html_content = await page.content()
-            leads = LinkedInParser._parse_with_beautifulsoup(html_content)
+            leads = LinkedInParser.parse_linkedin_search(html_content)
             return leads
         except Exception as e:
             return []
@@ -25,64 +94,7 @@ class LinkedInParser:
         result_containers = soup.find_all('div', attrs={'data-x-search-result': 'LEAD'})
         
         if not result_containers:
-            try:
-                print(f"No LEAD containers found. HTML length: {len(html_content)}")
-                
-                all_search_result_divs = soup.find_all('div', attrs={'data-x-search-result': True})
-                print(f"Found {len(all_search_result_divs)} divs with data-x-search-result attribute")
-                
-                anonymize_elements = soup.find_all(attrs={'data-anonymize': True})
-                print(f"Found {len(anonymize_elements)} elements with data-anonymize attribute")
-                
-                if "error" in html_content.lower() or "not found" in html_content.lower():
-                    print("✗ Page may contain error message")
-                    
-                    error_soup = BeautifulSoup(html_content, 'html.parser')
-                    error_divs = error_soup.find_all(['div', 'p', 'span'], string=lambda x: x and ('error' in str(x).lower() or 'failed' in str(x).lower() or 'invalid' in str(x).lower() or 'expired' in str(x).lower()))
-                    
-                    if error_divs:
-                        for error_div in error_divs[:3]:
-                            text = error_div.get_text(strip=True)
-                            if text:
-                                print(f"Error text: {text[:200]}")
-                
-                if "searchResults" in html_content:
-                    print("✓ Page contains 'searchResults' - may have results in JSON format")
-                else:
-                    print("✗ Page does NOT contain 'searchResults'")
-                
-                scripts = soup.find_all('script')
-                print(f"Found {len(scripts)} script tags on page")
-                
-                for idx, script in enumerate(scripts[:3]):
-                    content = script.string or ""
-                    if "searchResults" in content or "elements" in content:
-                        print(f"Script {idx} contains search-related keywords")
-                        if "LEAD" in content:
-                            print("  -> Contains 'LEAD' keyword!")
-                        
-                all_divs = soup.find_all('div', limit=50)
-                print(f"Sample of first 5 divs found on page:")
-                for i, div in enumerate(all_divs[:5]):
-                    attrs = list(div.attrs.keys())
-                    if attrs:
-                        print(f"  div {i}: attrs={attrs[:3]}")
-                
-                body_match = html_content.find('<body')
-                if body_match > 0:
-                    body_section = html_content[body_match:min(body_match + 2000, len(html_content))]
-                    print(f"Body section snippet: {body_section[:500]}")
-                
-                try:
-                    os.makedirs('./apify_storage/key_value_stores/default', exist_ok=True)
-                    with open('./apify_storage/key_value_stores/default/debug_page.html', 'w') as f:
-                        f.write(html_content[:15000])
-                    print("HTML saved to apify_storage for download")
-                except Exception as e:
-                    print(f"Could not save HTML: {str(e)}")
-                
-            except Exception as e:
-                pass
+            print(f"No LEAD containers found. HTML length: {len(html_content)}")
         
         for container in result_containers:
             data = {}
