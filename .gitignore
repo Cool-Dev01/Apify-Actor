@@ -167,3 +167,5 @@ cython_debug/
 # Added by Apify CLI
 node_modules
 *.json
+Sample.py
+debug

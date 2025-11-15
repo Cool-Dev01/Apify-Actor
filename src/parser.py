@@ -3,6 +3,7 @@ import re
 from typing import Any, Dict, Optional
 from playwright.async_api import Page
 from bs4 import BeautifulSoup
+import os
 
 
 class LinkedInParser:
@@ -25,19 +26,16 @@ class LinkedInParser:
         
         if not result_containers:
             try:
-                from apify import Actor
-                import os
-                
-                Actor.log.warning(f"No LEAD containers found. HTML length: {len(html_content)}")
+                print(f"No LEAD containers found. HTML length: {len(html_content)}")
                 
                 all_search_result_divs = soup.find_all('div', attrs={'data-x-search-result': True})
-                Actor.log.warning(f"Found {len(all_search_result_divs)} divs with data-x-search-result attribute")
+                print(f"Found {len(all_search_result_divs)} divs with data-x-search-result attribute")
                 
                 anonymize_elements = soup.find_all(attrs={'data-anonymize': True})
-                Actor.log.warning(f"Found {len(anonymize_elements)} elements with data-anonymize attribute")
+                print(f"Found {len(anonymize_elements)} elements with data-anonymize attribute")
                 
                 if "error" in html_content.lower() or "not found" in html_content.lower():
-                    Actor.log.warning("✗ Page may contain error message")
+                    print("✗ Page may contain error message")
                     
                     error_soup = BeautifulSoup(html_content, 'html.parser')
                     error_divs = error_soup.find_all(['div', 'p', 'span'], string=lambda x: x and ('error' in str(x).lower() or 'failed' in str(x).lower() or 'invalid' in str(x).lower() or 'expired' in str(x).lower()))
@@ -46,42 +44,42 @@ class LinkedInParser:
                         for error_div in error_divs[:3]:
                             text = error_div.get_text(strip=True)
                             if text:
-                                Actor.log.warning(f"Error text: {text[:200]}")
+                                print(f"Error text: {text[:200]}")
                 
                 if "searchResults" in html_content:
-                    Actor.log.info("✓ Page contains 'searchResults' - may have results in JSON format")
+                    print("✓ Page contains 'searchResults' - may have results in JSON format")
                 else:
-                    Actor.log.warning("✗ Page does NOT contain 'searchResults'")
+                    print("✗ Page does NOT contain 'searchResults'")
                 
                 scripts = soup.find_all('script')
-                Actor.log.warning(f"Found {len(scripts)} script tags on page")
+                print(f"Found {len(scripts)} script tags on page")
                 
                 for idx, script in enumerate(scripts[:3]):
                     content = script.string or ""
                     if "searchResults" in content or "elements" in content:
-                        Actor.log.warning(f"Script {idx} contains search-related keywords")
+                        print(f"Script {idx} contains search-related keywords")
                         if "LEAD" in content:
-                            Actor.log.warning("  -> Contains 'LEAD' keyword!")
+                            print("  -> Contains 'LEAD' keyword!")
                         
                 all_divs = soup.find_all('div', limit=50)
-                Actor.log.warning(f"Sample of first 5 divs found on page:")
+                print(f"Sample of first 5 divs found on page:")
                 for i, div in enumerate(all_divs[:5]):
                     attrs = list(div.attrs.keys())
                     if attrs:
-                        Actor.log.warning(f"  div {i}: attrs={attrs[:3]}")
+                        print(f"  div {i}: attrs={attrs[:3]}")
                 
                 body_match = html_content.find('<body')
                 if body_match > 0:
                     body_section = html_content[body_match:min(body_match + 2000, len(html_content))]
-                    Actor.log.warning(f"Body section snippet: {body_section[:500]}")
+                    print(f"Body section snippet: {body_section[:500]}")
                 
                 try:
                     os.makedirs('./apify_storage/key_value_stores/default', exist_ok=True)
                     with open('./apify_storage/key_value_stores/default/debug_page.html', 'w') as f:
                         f.write(html_content[:15000])
-                    Actor.log.info("HTML saved to apify_storage for download")
+                    print("HTML saved to apify_storage for download")
                 except Exception as e:
-                    Actor.log.warning(f"Could not save HTML: {str(e)}")
+                    print(f"Could not save HTML: {str(e)}")
                 
             except Exception as e:
                 pass
@@ -154,22 +152,21 @@ class LinkedInParser:
             
             if not lead_cards:
                 try:
-                    from apify import Actor
                     count = await page.locator('div[data-x-search-result]').count()
-                    Actor.log.warning(f"No LEAD containers found. Found {count} elements with data-x-search-result attribute")
+                    print(f"No LEAD containers found. Found {count} elements with data-x-search-result attribute")
                     
                     divs_with_data = await page.locator('div[data-x-search-result]').all()
                     if divs_with_data:
                         first_attr = await divs_with_data[0].get_attribute('data-x-search-result')
-                        Actor.log.warning(f"First element has data-x-search-result='{first_attr}'")
+                        print(f"First element has data-x-search-result='{first_attr}'")
                     
                     body_html = await page.content()
                     if "artdeco-entity-lockup" in body_html:
-                        Actor.log.warning("Page contains 'artdeco-entity-lockup' - results may be loaded in different container")
+                        print("Page contains 'artdeco-entity-lockup' - results may be loaded in different container")
                     if "data-anonymize" in body_html:
-                        Actor.log.warning("Page contains 'data-anonymize' attributes - trying to find by these")
+                        print("Page contains 'data-anonymize' attributes - trying to find by these")
                         count_anonymize = await page.locator('[data-anonymize]').count()
-                        Actor.log.warning(f"Found {count_anonymize} elements with data-anonymize attribute")
+                        print(f"Found {count_anonymize} elements with data-anonymize attribute")
                     
                 except Exception as e:
                     pass

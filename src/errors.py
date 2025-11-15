@@ -31,7 +31,7 @@ class ErrorHandler:
         log_fn=None,
     ) -> None:
         if log_fn is None:
-            log_fn = Actor.log.error
+            log_fn = print
 
         error_type = type(error).__name__
         error_msg = str(error)
@@ -56,7 +56,7 @@ class ErrorHandler:
         total_pages: int,
         runtime_seconds: float,
     ) -> None:
-        Actor.log.info(
+        print(
             f"Scraping completed: {total_leads} leads extracted, "
             f"{total_pages - failed_pages}/{total_pages} pages processed, "
             f"Runtime: {runtime_seconds:.2f}s"
