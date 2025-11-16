@@ -1,13 +1,12 @@
 {
 	"actorSpecification": 1,
-	"name": "Linkedin-Profile-Scraper",
-	"title": "Getting started with Python Crawlee and Playwright",
-	"description": "Scrapes titles of websites using Crawlee and Playwright.",
+	"name": "linkedin-profile-scraper",
+	"title": "LinkedIn Sales Navigator Profile Scraper",
+	"description": "Scrapes LinkedIn Sales Navigator search results and extracts lead information including names, job titles, companies, locations, and connection degrees. Supports authentication via LinkedIn session cookies, configurable delays, proxy settings, and multi-page pagination.",
 	"version": "0.0",
 	"buildTag": "latest",
 	"meta": {
-		"templateId": "python-crawlee-playwright",
-		"generatedBy": "<FILL-IN-MODEL>"
+		"templateId": "python-crawlee-playwright"
 	},
 	"input": "./input_schema.json",
 	"output": "./output_schema.json",

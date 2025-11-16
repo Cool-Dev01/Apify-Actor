@@ -1,37 +1,68 @@
 {
     "actorSpecification": 1,
-    "fields": {},
-    "views": {
-        "overview": {
-            "title": "Overview",
-            "transformation": {
-                "fields": ["title", "url", "h1s", "h2s", "h3s"]
-            },
-            "display": {
-                "component": "table",
-                "properties": {
-                    "title": {
-                        "label": "Title",
-                        "format": "text"
-                    },
-                    "url": {
-                        "label": "URL",
-                        "format": "link"
-                    },
-                    "h1s": {
-                        "label": "H1s",
-                        "format": "array"
-                    },
-                    "h2s": {
-                        "label": "H2s",
-                        "format": "array"
-                    },
-                    "h3s": {
-                        "label": "H3s",
-                        "format": "array"
-                    }
-                }
-            }
+    "fields": {
+        "name": {
+            "type": "string",
+            "title": "Full Name",
+            "description": "Full name of the LinkedIn profile",
+            "template": "{{name}}"
+        },
+        "firstName": {
+            "type": "string",
+            "title": "First Name",
+            "template": "{{firstName}}"
+        },
+        "lastName": {
+            "type": "string",
+            "title": "Last Name",
+            "template": "{{lastName}}"
+        },
+        "headline": {
+            "type": "string",
+            "title": "Headline",
+            "description": "LinkedIn headline (current position title)",
+            "template": "{{headline}}"
+        },
+        "jobTitle": {
+            "type": "string",
+            "title": "Job Title",
+            "description": "Current job title",
+            "template": "{{jobTitle}}"
+        },
+        "companyName": {
+            "type": "string",
+            "title": "Company Name",
+            "description": "Current company name",
+            "template": "{{companyName}}"
+        },
+        "location": {
+            "type": "string",
+            "title": "Location",
+            "description": "Current location",
+            "template": "{{location}}"
+        },
+        "profileUrl": {
+            "type": "string",
+            "title": "Sales Navigator URL",
+            "description": "Direct URL to the profile in LinkedIn Sales Navigator",
+            "template": "{{profileUrl}}"
+        },
+        "profileId": {
+            "type": "string",
+            "title": "LinkedIn Profile ID",
+            "description": "Unique identifier for the LinkedIn profile",
+            "template": "{{profileId}}"
+        },
+        "profilePictureUrl": {
+            "type": "string",
+            "title": "Profile Picture URL",
+            "template": "{{profilePictureUrl}}"
+        },
+        "connectionType": {
+            "type": "string",
+            "title": "Connection Type",
+            "description": "Connection degree: 1st, 2nd, or 3rd",
+            "template": "{{connectionType}}"
         }
     }
 }

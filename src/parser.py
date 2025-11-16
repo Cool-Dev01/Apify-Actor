@@ -67,11 +67,11 @@ class LinkedInParser:
             degree = c.select_one(".artdeco-entity-lockup__degree")
             txt = degree.get_text(strip=True) if degree else ""
             if "1st" in txt:
-                d["connectionType"] = 1
+                d["connectionType"] = "1st"
             elif "2nd" in txt:
-                d["connectionType"] = 2
+                d["connectionType"] = "2nd"
             else:
-                d["connectionType"] = 3
+                d["connectionType"] = "3rd"
 
             results.append(d)
 

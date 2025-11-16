@@ -61,9 +61,9 @@
             "template": "{{profilePictureUrl}}"
         },
         "connectionType": {
-            "type": "integer",
+            "type": "string",
             "title": "Connection Type",
-            "description": "Connection degree: 1 (1st), 2 (2nd), 3 (3rd+/not connected)",
+            "description": "Connection degree: 1st, 2nd, or 3rd",
             "template": "{{connectionType}}"
         }
     }

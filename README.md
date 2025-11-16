@@ -63,14 +63,14 @@ The actor extracts the following lead information for each profile:
   "profileUrl": "Direct Sales Navigator profile URL",
   "profileId": "LinkedIn profile ID",
   "profilePictureUrl": "URL to profile picture",
-  "connectionType": 1
+  "connectionType": "1st"
 }
 ```
 
 **Connection Types:**
-- `1` = 1st degree connection
-- `2` = 2nd degree connection
-- `3` = 3rd+ degree connection or not connected
+- `"1st"` = 1st degree connection
+- `"2nd"` = 2nd degree connection
+- `"3rd"` = 3rd+ degree connection or not connected
 
 ### Summary Data
 

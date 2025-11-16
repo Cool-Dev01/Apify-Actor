@@ -167,5 +167,10 @@ cython_debug/
 # Added by Apify CLI
 node_modules
 INPUT.json
+INPUT-1.json
 Sample.py
 debug
+repo.md
+actor_results_curious_coder_linkedin-sales-navigator-search-scraper.json
+actor_results_yowling_element_Linkedin-Profile-Scraper.json
+comparison_results.json
