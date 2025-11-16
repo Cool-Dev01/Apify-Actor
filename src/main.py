@@ -76,7 +76,7 @@ async def main() -> None:
     async with Actor:
         inp = await InputHandler.get_input()
 
-        cookies = inp.get("cookie", [])
+        cookies = inp.get("cookie") or inp.get("cookies", [])
         if isinstance(cookies, str):
             cookies = json.loads(cookies)
 
