@@ -3,23 +3,11 @@
     "title": "LinkedIn Lead Data",
     "type": "object",
     "properties": {
-        "profileId": {
+        "name": {
             "type": "string",
-            "title": "LinkedIn Profile ID",
-            "description": "Unique identifier for the LinkedIn profile",
-            "template": "{{profileId}}"
-        },
-        "salesNavigatorUrl": {
-            "type": "string",
-            "title": "Sales Navigator URL",
-            "description": "Direct URL to the profile in LinkedIn Sales Navigator",
-            "template": "{{salesNavigatorUrl}}"
-        },
-        "publicUrl": {
-            "type": "string",
-            "title": "Public LinkedIn URL",
-            "description": "Public LinkedIn profile URL",
-            "template": "{{publicUrl}}"
+            "title": "Full Name",
+            "description": "Full name of the LinkedIn profile",
+            "template": "{{name}}"
         },
         "firstName": {
             "type": "string",
@@ -55,105 +43,28 @@
             "description": "Current location",
             "template": "{{location}}"
         },
-        "connectionType": {
+        "profileUrl": {
             "type": "string",
-            "title": "Connection Type",
-            "description": "Connection degree (1st, 2nd, 3rd, or not connected)",
-            "template": "{{connectionType}}"
+            "title": "Sales Navigator URL",
+            "description": "Direct URL to the profile in LinkedIn Sales Navigator",
+            "template": "{{profileUrl}}"
         },
-        "primaryEmail": {
+        "profileId": {
             "type": "string",
-            "title": "Primary Email",
-            "template": "{{primaryEmail}}"
-        },
-        "allEmails": {
-            "type": "string",
-            "title": "All Emails",
-            "description": "All email addresses for the profile",
-            "template": "{{allEmails}}"
-        },
-        "numOfConnections": {
-            "type": "string",
-            "title": "Number of Connections",
-            "template": "{{numOfConnections}}"
-        },
-        "openLink": {
-            "type": "string",
-            "title": "Open Link Available",
-            "template": "{{openLink}}"
-        },
-        "pendingInvitation": {
-            "type": "string",
-            "title": "Pending Invitation",
-            "template": "{{pendingInvitation}}"
-        },
-        "viewed": {
-            "type": "string",
-            "title": "Profile Viewed",
-            "template": "{{viewed}}"
-        },
-        "saved": {
-            "type": "string",
-            "title": "Profile Saved",
-            "template": "{{saved}}"
-        },
-        "premium": {
-            "type": "string",
-            "title": "Premium Member",
-            "template": "{{premium}}"
+            "title": "LinkedIn Profile ID",
+            "description": "Unique identifier for the LinkedIn profile",
+            "template": "{{profileId}}"
         },
         "profilePictureUrl": {
             "type": "string",
             "title": "Profile Picture URL",
             "template": "{{profilePictureUrl}}"
         },
-        "profileBackgroundPictureUrl": {
-            "type": "string",
-            "title": "Profile Background Picture URL",
-            "template": "{{profileBackgroundPictureUrl}}"
-        },
-        "summary": {
-            "type": "string",
-            "title": "Profile Summary",
-            "template": "{{summary}}"
-        },
-        "positions": {
-            "type": "string",
-            "title": "Work Positions",
-            "description": "List of work positions",
-            "template": "{{positions}}"
-        },
-        "educations": {
-            "type": "string",
-            "title": "Education",
-            "description": "List of education records",
-            "template": "{{educations}}"
-        },
-        "skills": {
-            "type": "string",
-            "title": "Skills",
-            "description": "List of skills with endorsement counts",
-            "template": "{{skills}}"
-        },
-        "unlocked": {
-            "type": "string",
-            "title": "Profile Unlocked",
-            "template": "{{unlocked}}"
-        },
-        "lastInteractionType": {
-            "type": "string",
-            "title": "Last Interaction Type",
-            "template": "{{lastInteractionType}}"
-        },
-        "lastInteractionTime": {
-            "type": "string",
-            "title": "Last Interaction Time (timestamp)",
-            "template": "{{lastInteractionTime}}"
-        },
-        "publicId": {
-            "type": "string",
-            "title": "Public LinkedIn ID",
-            "template": "{{publicId}}"
+        "connectionType": {
+            "type": "integer",
+            "title": "Connection Type",
+            "description": "Connection degree: 1 (1st), 2 (2nd), 3 (3rd+/not connected)",
+            "template": "{{connectionType}}"
         }
     }
 }

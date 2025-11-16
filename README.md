@@ -148,6 +148,32 @@ The actor includes comprehensive error handling for:
 
 All errors are logged with context for debugging.
 
+## Viewing Results
+
+### In Apify Platform
+
+When the actor runs on Apify, results are available in multiple places:
+
+1. **Dataset** - Browse all scraped lead records
+   - Go to your run's detail page → **Dataset** tab
+   - View results as table, JSON, or export to CSV/Excel
+
+2. **Summary** - View scraping statistics
+   - Go to your run's detail page → **Key-value store** tab
+   - Look for the `summary` key with totals and timestamp
+
+3. **Logs** - Monitor execution progress
+   - Go to your run's detail page → **Logs** tab
+   - Shows page-by-page progress and error messages
+
+### Local Results
+
+When running locally:
+
+- **Dataset output** - Results are stored in `storage/datasets/default/`
+- **Summary** - Summary stored in `storage/key_value_stores/default/` under `summary` key
+- **Debug files** - HTML and screenshots stored in `debug/` directory
+
 ## Debug Output
 
 When running the actor, it automatically creates debug files in the `debug/` directory:
