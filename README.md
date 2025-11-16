@@ -6,10 +6,12 @@ An Apify actor that automates scraping of LinkedIn Sales Navigator search result
 
 - **LinkedIn Authentication** - Inject session cookies for authenticated access to Sales Navigator
 - **Lead Data Extraction** - Parse and extract structured lead information from search results
+- **Intelligent Scrolling** - Automatically detect and scroll search result containers to load all results on a page
 - **Multi-Page Scraping** - Automatically handle pagination with configurable page limits
 - **Proxy Support** - Optional Apify proxy integration with residential IP support
-- **Request Delays** - Configurable min/max delays between requests with jitter to avoid detection
+- **Request Delays** - Configurable min/max delays between requests to avoid detection
 - **Error Handling** - Comprehensive error handling with detailed logging
+- **Debug Mode** - Automatic capture of HTML and screenshots for troubleshooting
 - **User Agent Spoofing** - Custom user agent support for browser identification
 - **[Apify SDK](https://docs.apify.com/sdk/python/)** - Full Apify integration for cloud execution
 - **[Playwright](https://playwright.dev/python/)** - Browser automation for JavaScript-rendered content
@@ -35,11 +37,11 @@ An Apify actor that automates scraping of LinkedIn Sales Navigator search result
   - 0 = unlimited pagination
   - Default: 0
 
-- **minDelay** *(optional, integer)* - Minimum delay between requests in seconds
+- **minDelay** *(optional, integer)* - Minimum delay between page requests in seconds
   - Default: 5
 
-- **maxDelay** *(optional, integer)* - Maximum delay between requests in seconds
-  - Default: 30
+- **maxDelay** *(optional, integer)* - Maximum delay between page requests in seconds
+  - Default: 20
 
 - **proxy** *(optional, object)* - Proxy configuration
   - `useApifyProxy` - Enable Apify proxy (boolean)
@@ -51,33 +53,52 @@ The actor extracts the following lead information for each profile:
 
 ```json
 {
-  "profileId": "LinkedIn profile ID",
-  "salesNavigatorUrl": "Direct Sales Navigator profile URL",
-  "publicUrl": "Public LinkedIn profile URL",
+  "name": "Full name",
   "firstName": "First name",
   "lastName": "Last name",
   "headline": "Current position headline",
   "jobTitle": "Job title",
   "companyName": "Current company",
   "location": "Location",
-  "connectionType": 1,
-  "openLink": false,
-  "saved": false,
-  "viewed": false
+  "profileUrl": "Direct Sales Navigator profile URL",
+  "profileId": "LinkedIn profile ID",
+  "profilePictureUrl": "URL to profile picture",
+  "connectionType": 1
 }
 ```
+
+**Connection Types:**
+- `1` = 1st degree connection
+- `2` = 2nd degree connection
+- `3` = 3rd+ degree connection or not connected
+
+### Summary Data
+
+The actor also outputs a summary with scraping statistics:
+
+```json
+{
+  "totalResults": 25,
+  "pages": 1,
+  "timestamp": "2025-11-16T13:26:01.283Z"
+}
+```
+
+This summary is stored in the Actor's key-value store under the `summary` key and can be used to track scraping progress and performance.
 
 ## Getting Started
 
 ### Local Testing
 
-1. Update `storage/key_value_stores/default/INPUT.json` with your LinkedIn cookies and search URL
+1. Update `apify_storage/key_value_stores/default/INPUT.json` or `INPUT.json` with your LinkedIn cookies and search URL
 2. Run the actor locally:
 
 ```bash
 cd Linkedin-Profile-Scraper
-apify run
+apify run --input-file=INPUT.json
 ```
+
+Note: The actor will try to load input from the Actor API first, then fall back to `apify_storage`, and finally to local `INPUT.json`.
 
 ### Extracting LinkedIn Cookies
 
@@ -127,13 +148,22 @@ The actor includes comprehensive error handling for:
 
 All errors are logged with context for debugging.
 
+## Debug Output
+
+When running the actor, it automatically creates debug files in the `debug/` directory:
+
+- **debug_page_{N}.html** - Raw HTML content of each scraped page (useful for troubleshooting parsing issues)
+- **page_{N}.png** - Full-page screenshots of each scraped page
+
+These files are helpful for debugging parsing issues or verifying that the page loaded correctly.
+
 ## Rate Limiting
 
 The actor implements configurable delays to avoid detection:
 
-- Random delay between `minDelay` and `maxDelay`
-- Additional jitter (0.8x - 1.2x multiplier)
-- Exponential backoff on failures
+- Random delay between `minDelay + 2` and `maxDelay + 5` seconds between page transitions
+- Variable scroll intervals (700-1200ms between scrolls)
+- Graceful handling of dynamic content loading
 
 ## Important Notes
 
